@@ -4,8 +4,6 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from config.custom_components.hass_indevolt._api_field_mapping import ApiField
-from config.custom_components.hass_indevolt.const import CONF_SERIAL
 from homeassistant.components.sensor import (
     SensorDeviceClass,
     SensorEntity,
@@ -14,6 +12,8 @@ from homeassistant.components.sensor import (
 )
 from homeassistant.const import PERCENTAGE, UnitOfEnergy, UnitOfPower
 
+from ._api_field_mapping import ApiField, BatteryChargingStateMapper
+from .const import CONF_SERIAL
 from .entity import IndevoltEntity
 
 if TYPE_CHECKING:
@@ -24,6 +24,7 @@ if TYPE_CHECKING:
     from .data import IndevoltConfigEntry
 
 ENTITY_DESCRIPTIONS = (
+    ### DC ###
     SensorEntityDescription(
         key=ApiField.DC1_POWER.string_name,
         name="DC1 Input Power",
@@ -69,10 +70,20 @@ ENTITY_DESCRIPTIONS = (
         device_class=SensorDeviceClass.POWER,
         state_class=SensorStateClass.MEASUREMENT,
     ),
+    ### AC ###
     SensorEntityDescription(
-        key=ApiField.AC_POWER.string_name,
+        key=ApiField.AC_INPUT_POWER.string_name,
+        name="AC Input Power",
+        icon="mdi:home-export-outline",
+        has_entity_name=True,
+        native_unit_of_measurement=UnitOfPower.WATT,
+        device_class=SensorDeviceClass.POWER,
+        state_class=SensorStateClass.MEASUREMENT,
+    ),
+    SensorEntityDescription(
+        key=ApiField.AC_OUTPUT_POWER.string_name,
         name="AC Output Power",
-        icon="mdi:power-plug",
+        icon="mdi:home-import-outline",
         has_entity_name=True,
         native_unit_of_measurement=UnitOfPower.WATT,
         device_class=SensorDeviceClass.POWER,
@@ -83,18 +94,78 @@ ENTITY_DESCRIPTIONS = (
         name="AC Cumulative Production",
         icon="mdi:solar-power",
         has_entity_name=True,
-        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        native_unit_of_measurement=UnitOfEnergy.WATT_HOUR,
         device_class=SensorDeviceClass.ENERGY,
         state_class=SensorStateClass.TOTAL_INCREASING,
     ),
+    ### BATTERY ###
     SensorEntityDescription(
         key=ApiField.BATTERY_SOC.string_name,
         name="Battery state of charge",
         has_entity_name=True,
         native_unit_of_measurement=PERCENTAGE,
+        device_class=SensorDeviceClass.BATTERY,
+        state_class=SensorStateClass.MEASUREMENT,
+    ),
+    SensorEntityDescription(
+        key=ApiField.BATTERY_POWER.string_name,
+        name="Battery Power",
+        has_entity_name=True,
+        native_unit_of_measurement=UnitOfPower.WATT,
+        device_class=SensorDeviceClass.POWER,
+        state_class=SensorStateClass.MEASUREMENT,
+    ),
+    SensorEntityDescription(
+        key=ApiField.BATTERY_TOTAL_CHARGING_ENERGY.string_name,
+        name="Battery Total Charging Energy",
+        icon="mdi:import",
+        has_entity_name=True,
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        device_class=SensorDeviceClass.ENERGY,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+    ),
+    SensorEntityDescription(
+        key=ApiField.BATTERY_TOTAL_DISCHARGE_ENERGY.string_name,
+        name="Battery Total Discharge Energy",
+        icon="mdi:export",
+        has_entity_name=True,
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        device_class=SensorDeviceClass.ENERGY,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+    ),
+    SensorEntityDescription(
+        key=ApiField.RATED_CAPACITY.string_name,
+        name="Rated Capacity",
+        has_entity_name=True,
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
         device_class=SensorDeviceClass.ENERGY_STORAGE,
         state_class=SensorStateClass.MEASUREMENT,
     ),
+    SensorEntityDescription(
+        key=ApiField.BATTERY_CHARGING_STATE.string_name,
+        name="Battery Charging State",
+        has_entity_name=True,
+        options=BatteryChargingStateMapper.get_instance().get_all_strings(),
+        device_class=SensorDeviceClass.ENUM,
+    ),
+    ### STATISTICS ###
+    SensorEntityDescription(
+        key=ApiField.DAILY_PRODUCTION.string_name,
+        name="Daily Production",
+        has_entity_name=True,
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        device_class=SensorDeviceClass.ENERGY,
+        state_class=SensorStateClass.MEASUREMENT,
+    ),
+    SensorEntityDescription(
+        key=ApiField.TOTAL_AC_INPUT_ENERGY.string_name,
+        name="Total AC Input Energy",
+        has_entity_name=True,
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        device_class=SensorDeviceClass.ENERGY,
+        state_class=SensorStateClass.MEASUREMENT,
+    ),
+    ### OTHER ###
     SensorEntityDescription(
         key=ApiField.METER_POWER.string_name,
         name="Meter Power",
@@ -110,6 +181,14 @@ ENTITY_DESCRIPTIONS = (
         icon="mdi:connection",
         native_unit_of_measurement=UnitOfPower.WATT,
         device_class=SensorDeviceClass.POWER,
+        state_class=SensorStateClass.MEASUREMENT,
+    ),
+    SensorEntityDescription(
+        key=ApiField.EMERGENCY_POWER_SUPPLY.string_name,
+        name="Emergency Power Supply",
+        has_entity_name=True,
+        icon="mdi:alarm-light",
+        native_unit_of_measurement=PERCENTAGE,
         state_class=SensorStateClass.MEASUREMENT,
     ),
 )

@@ -7,16 +7,14 @@ import hashlib
 import json
 import secrets
 import socket
+import time
 from typing import Any
 import urllib
 
 import aiohttp
 
-from config.custom_components.hass_indevolt._api_field_mapping import (
-    ApiField,
-    ApiFieldMapper,
-)
-from config.custom_components.hass_indevolt.const import ENDPOINT_GET
+from ._api_field_mapping import ApiField, ApiFieldMapper
+from .const import ENDPOINT_GET
 
 api_field_mapper = ApiFieldMapper.get_instance()
 
@@ -47,6 +45,34 @@ def _verify_response_or_raise(response: aiohttp.ClientResponse) -> None:
     response.raise_for_status()
 
 
+FIELDS_TO_GET = [
+    ### DC ###
+    ApiField.DC1_POWER.number,
+    ApiField.DC2_POWER.number,
+    ApiField.DC3_POWER.number,
+    ApiField.DC4_POWER.number,
+    ApiField.DC_POWER.number,
+    ### AC ###
+    ApiField.AC_INPUT_POWER.number,
+    ApiField.AC_OUTPUT_POWER.number,
+    ApiField.AC_CUMULATIVE_PRODUCTION.number,
+    ### BATTERY ###
+    ApiField.BATTERY_SOC.number,
+    ApiField.BATTERY_TOTAL_CHARGING_ENERGY.number,
+    ApiField.BATTERY_TOTAL_DISCHARGE_ENERGY.number,
+    ApiField.BATTERY_POWER.number,
+    ApiField.RATED_CAPACITY.number,
+    ApiField.BATTERY_CHARGING_STATE.number,
+    ### STATISTICS ###
+    ApiField.DAILY_PRODUCTION.number,
+    ApiField.TOTAL_AC_INPUT_ENERGY.number,
+    ### OTHER ###
+    ApiField.METER_POWER.number,
+    ApiField.BYPASS_POWER.number,
+    ApiField.EMERGENCY_POWER_SUPPLY.number,
+]
+
+
 class IndevoltApiClient:
     """Indevolt API Client."""
 
@@ -66,20 +92,7 @@ class IndevoltApiClient:
     async def async_get_data(self) -> Any:
         """Get data from the API."""
 
-        return await self._get_data(
-            [
-                ApiField.DC1_POWER.number,
-                ApiField.DC2_POWER.number,
-                ApiField.DC3_POWER.number,
-                ApiField.DC4_POWER.number,
-                ApiField.DC_POWER.number,
-                ApiField.BATTERY_SOC.number,
-                ApiField.AC_POWER.number,
-                ApiField.AC_CUMULATIVE_PRODUCTION.number,
-                ApiField.METER_POWER.number,
-                ApiField.BYPASS_POWER.number,
-            ]
-        )
+        return await self._get_data(FIELDS_TO_GET)
 
     async def async_get_serial_number(self) -> str:
         """Gets the meta data of the device."""
@@ -210,13 +223,17 @@ class IndevoltApiClient:
 
         try:
             async with asyncio.timeout(10):
+                start_time = time.perf_counter()
                 response = await self._session.request(
                     method="post",
                     url=url,
                     headers=headers,
                 )
+                time_delta = time.perf_counter() - start_time
                 _verify_response_or_raise(response)
-                return api_field_mapper.transform_api_response(await response.json())
+                response_json = await response.json()
+                response_json["request_duration"] = time_delta
+                return api_field_mapper.transform_api_response(response_json)
 
         except TimeoutError as exception:
             msg = f"Timeout error fetching information - {exception}"
