@@ -14,7 +14,7 @@ import urllib
 import aiohttp
 
 from ._api_field_mapping import ApiField, ApiFieldMapper
-from .const import ENDPOINT_GET
+from .const import ENDPOINT_GET, ENDPOINT_SET
 
 api_field_mapper = ApiFieldMapper.get_instance()
 
@@ -250,3 +250,70 @@ class IndevoltApiClient:
             raise IndevoltApiClientError(
                 msg,
             ) from exception
+
+    async def setInjectionPower(self, power: int):
+        """Set power, that should be injected to the grid.
+
+        Args:
+            power: value in watts that should be injected
+
+        Returns:
+            true if successful
+
+        Raises:
+            requests.RequestException: If HTTP request fails
+            ValueError: If authentication fails
+        """
+        # Prepare request
+        config = {
+            "f": 16,
+            "t": 47015,
+            "v": [2, power],
+        }  # 2: discharge power: power to discharge
+        url, uri = self._build_url_uri("rpc/" + ENDPOINT_SET, config)
+
+        nonce = secrets.token_hex(3)
+        client_nonce = secrets.token_hex(3)
+
+        da_header = self._build_workaround_digest_header(
+            uri=uri,
+            nonce=nonce,
+            nonce_count="00000001",
+            client_nonce=client_nonce,
+        )
+
+        headers = {"Authorization": da_header}
+        response_json: Any
+
+        try:
+            async with asyncio.timeout(10):
+                start_time = time.perf_counter()
+                response = await self._session.request(
+                    method="post",
+                    url=url,
+                    headers=headers,
+                )
+                time_delta = time.perf_counter() - start_time
+                _verify_response_or_raise(response)
+                response_json = await response.json()
+                response_json["request_duration"] = time_delta
+
+        except TimeoutError as exception:
+            msg = f"Timeout error fetching information - {exception}"
+            raise IndevoltApiClientCommunicationError(
+                msg,
+            ) from exception
+        except (aiohttp.ClientError, socket.gaierror) as exception:
+            msg = f"Error fetching information - {exception}"
+            raise IndevoltApiClientCommunicationError(
+                msg,
+            ) from exception
+        except Exception as exception:  # pylint: disable=broad-except
+            msg = f"Something really wrong happened! - {exception}"
+            raise IndevoltApiClientError(
+                msg,
+            ) from exception
+
+        if response_json["result"] != "true":
+            raise IndevoltApiClientError("Did not receive 'true' from request.")
+        return True

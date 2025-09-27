@@ -139,7 +139,6 @@ ENTITY_DESCRIPTIONS = (
         has_entity_name=True,
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
         device_class=SensorDeviceClass.ENERGY_STORAGE,
-        state_class=SensorStateClass.MEASUREMENT,
     ),
     SensorEntityDescription(
         key=ApiField.BATTERY_CHARGING_STATE.string_name,
@@ -155,7 +154,7 @@ ENTITY_DESCRIPTIONS = (
         has_entity_name=True,
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
         device_class=SensorDeviceClass.ENERGY,
-        state_class=SensorStateClass.MEASUREMENT,
+        state_class=SensorStateClass.TOTAL_INCREASING,
     ),
     SensorEntityDescription(
         key=ApiField.TOTAL_AC_INPUT_ENERGY.string_name,
@@ -163,7 +162,7 @@ ENTITY_DESCRIPTIONS = (
         has_entity_name=True,
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
         device_class=SensorDeviceClass.ENERGY,
-        state_class=SensorStateClass.MEASUREMENT,
+        state_class=SensorStateClass.TOTAL_INCREASING,
     ),
     ### OTHER ###
     SensorEntityDescription(

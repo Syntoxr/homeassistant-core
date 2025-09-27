@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -23,3 +24,4 @@ class IndevoltData:
     client: IndevoltApiClient
     coordinator: IndevoltDataUpdateCoordinator
     integration: Integration
+    cleanups: list[Callable[[], None]]
